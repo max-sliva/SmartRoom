@@ -19,28 +19,56 @@ private:
   // uint8_t array of data which used in OUTPUT on pins, needed to request current brightness of leds
   uint8_t arrayOfData[MAXNUMBEROFLEDS];
 
+  uint8_t bufferedValues[256]= {0};
+
 public:
 
-  // Default constructor
-  LedHandler() {
-    numberOfConnections = 0;
+  static uint8_t getPowedValue(uint8_t x, uint8_t f_const) {
+    if (x == 0) return 0;
+    if (x == 255) return 255;
+    
+    uint16_t x2 = ((uint16_t)x * x + 127) / 255;    // x^2
+    uint16_t x3 = (x2 * x + 127) / 255;             // x^3
+
+    // linear transformation between x2 & x3 by f_const value that mapped by 0 .. 255
+    return (uint8_t)((x2 * (256 - f_const) + x3 * f_const + 128) >> 8);   
   }
-  // Constructor with fields
-  LedHandler(uint8_t newNumberOfPins, uint8_t* newPins) {
+
+  // Default constructor
+  LedHandler() 
+    : LedHandler(0,nullptr,0) {
+  }
+
+  // constructor with pins
+  LedHandler(uint8_t newNumberOfPins, uint8_t* newPins)
+    : LedHandler(newNumberOfPins, newPins) {
+  }
+
+  // Constructor with All fields
+  LedHandler(uint8_t newNumberOfPins, uint8_t* newPins, uint8_t roughness) {
     if (newNumberOfPins > MAXNUMBEROFLEDS) {
       numberOfConnections = MAXNUMBEROFLEDS;
     } else {
       numberOfConnections = newNumberOfPins;
     }
+    setBufferedArray(roughness);
     for (uint8_t i = 0; i < numberOfConnections; i++) {
       arrayOfPins[i] = newPins[i];
       setValue(i, 0xFF);
     }
   }
-  // initilisates pinModes, needed to call in begin() before using
+
+  /// initilisates pinModes, needed to call in begin() before using
   void init() {
     for (uint8_t i = 0; i < numberOfConnections; i++) {
       pinMode(arrayOfPins[i], OUTPUT);
+    }
+  }
+
+  /// buffers an array to look up output values to leds pwm
+  void setBufferedArray(uint8_t roughness) {
+    for (int i = 0; i < 256; i++) {
+      bufferedValues[i] = getPowedValue(i, roughness);
     }
   }
 
@@ -57,6 +85,15 @@ public:
     }
     return arrayOfData[ledId];
   }
+
+  uint8_t setPWM(uint8_t ledId, uint8_t value) {
+    if ((ledId < 0) || (ledId >= numberOfConnections)) {
+      return 0;
+    }
+    analogWrite(ledId, bufferedValues[value]);
+    return bufferedValues[value];
+  }
+
   /**
     Sets newValue to Output on pin ledId corresponds in array, return 0 if succesful, 1 otherwise
   */
@@ -64,13 +101,11 @@ public:
     if ((ledId < 0) || (ledId >= numberOfConnections)) {
       return 1;
     }
-    analogWrite(arrayOfPins[ledId], newValue);
+    setPWM(ledId, newValue);
     arrayOfData[ledId] = newValue;
     return 0;
   }
-  /**
 
-  */
   uint8_t setValue(uint8_t ledId, uint8_t newValue, uint32_t ms) {
     if ((ledId < 0) || (ledId >= numberOfConnections)) {
       return 1;
@@ -82,7 +117,7 @@ public:
     for (uint16_t i = 0; i < absDifference; i++) {
       delay(ms_dx);
       arrayOfData[ledId] += value_dx;
-      analogWrite(arrayOfPins[ledId], arrayOfData[ledId]);
+      setPWM(ledId, arrayOfData[ledId]);
     }
     return 0;
   }
@@ -91,8 +126,8 @@ public:
     */
   uint8_t setValueAll(uint8_t newValue) {
     for (uint16_t i = 0; i < numberOfConnections; i++) {
-      analogWrite(arrayOfPins[i], newValue);
       arrayOfData[i] = newValue;
+      analogWrite(arrayOfPins[i], newValue);
     }
     return 0;
   }
