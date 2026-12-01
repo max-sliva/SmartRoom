@@ -1,69 +1,26 @@
 #include "Blinds.h"
 
-Blinds::Blinds() {
-  down_value = DEFAULT_DOWN;
-  up_value = DEFAULT_UP;
-  bindMemAddress = 1024;
+Blinds::Blinds()
+  : Blinds(0,0,0,0,128,0,1024) {}
+
+Blinds::Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int bindAddr)
+  : Blinds(dtpin,clkpin,downMotorPin,upMotorPin,bindAddr,DEFAULT_DOWN,DEFAULT_UP) {}
+
+Blinds::Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int downPos, int upPos, int bindAddr)
+  : DT_pin(dtpin), CLK_pin(clkpin), up_motor_pin(upMotorPin), down_motor_pin(downMotorPin), bindMemAddress(bindAddr), down_value(downPos), up_value(upPos) {}
+
+Blinds::Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int downPos, int upPos, int curPos, int bindAddr)
+  : Blinds(dtpin,clkpin,downMotorPin,upMotorPin,bindAddr,DEFAULT_DOWN,DEFAULT_UP) {
+  EEPROM.update(bindAddr,curPos);
 }
 
-Blinds::Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, int down_pos, int up_pos, int cur_pos,  uint16_t bindAddr) {
-  bindMemAddress = bindAddr;
-  EEPROM.put(bindMemAddress,cur_pos);
-  DT_pin = dtpin;
-  CLK_pin = clkpin;
-  encoder = new RotaryEncoder(DT_pin,CLK_pin);
-  encoder->setPosition((long)cur_pos);
-  up_motor_pin = up_motor;
-  down_motor_pin = down_motor;
-  down_value = down_pos;
-  up_value = up_value;
-}
-
-Blinds::Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, int cur_pos, uint16_t bindAddr) {
-  bindMemAddress = bindAddr;
-  EEPROM.put(bindMemAddress,cur_pos);
-  DT_pin = dtpin;
-  CLK_pin = clkpin;
-  encoder = new RotaryEncoder(DT_pin,CLK_pin);
-  encoder->setPosition((long)cur_pos);
-  pinMode(up_motor,OUTPUT);
-  up_motor_pin = up_motor;
-  pinMode(down_motor,OUTPUT);
-  down_motor_pin = down_motor;
-  down_value = DEFAULT_DOWN;
-  up_value = DEFAULT_UP;
-}
-
-Blinds::Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, int down_pos, int up_pos, uint16_t bindAddr) {
-  bindMemAddress = bindAddr;
-  int position_from_eeprom;
+void Blinds::init() {
+  long position_from_eeprom;
   EEPROM.get(bindMemAddress,position_from_eeprom);
-  DT_pin = dtpin;
-  CLK_pin = clkpin;
   encoder = new RotaryEncoder(DT_pin,CLK_pin);
-  encoder->setPosition((long)position_from_eeprom);
-  up_motor_pin = up_motor;
-  pinMode(up_motor,OUTPUT);
-  down_motor_pin = down_motor;
-  pinMode(down_motor,OUTPUT);
-  down_value = down_pos;
-  up_value = up_value;
-}
-
-Blinds::Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, uint16_t bindAddr) {
-  bindMemAddress = bindAddr;
-  int position_from_eeprom;
-  EEPROM.get(bindMemAddress,position_from_eeprom);
-  DT_pin = dtpin;
-  CLK_pin = clkpin;
-  encoder = new RotaryEncoder(DT_pin,CLK_pin);
-  encoder->setPosition((long)position_from_eeprom);
-  up_motor_pin = up_motor;
-  pinMode(up_motor,OUTPUT);
-  down_motor_pin = down_motor;
-  pinMode(down_motor,OUTPUT);
-  down_value = DEFAULT_DOWN;
-  up_value = DEFAULT_UP;
+  encoder->setPosition(position_from_eeprom);
+  pinMode(up_motor_pin,OUTPUT);
+  pinMode(down_motor_pin,OUTPUT);
 }
 
 void Blinds::moveUpUntil(int value) {

@@ -74,4 +74,4 @@ public:
 
 };
 
-#endif INTERFACE_H
+#endif

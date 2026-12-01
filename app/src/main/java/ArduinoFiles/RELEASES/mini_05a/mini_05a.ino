@@ -35,11 +35,7 @@ LockHandler myLocker(13, A0,
 void packageHandler(uint8_t comma, uint8_t data) {
   switch (comma) {
     case 0:
-      if (myLeds.allEqual()) {
-        myLeds.setValueAllSync(data, 1000);
-      } else {
-        myLeds.setValueAllAsync(data, 1000);
-      }
+      myLeds.setValueAll(data,1000);
       break;
     case 10:
       if (data == 1) myDoor.openStvorka();

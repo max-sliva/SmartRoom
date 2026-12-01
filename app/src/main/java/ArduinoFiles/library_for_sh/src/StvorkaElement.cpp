@@ -86,7 +86,7 @@ uint16_t StvorkaElement::getShortValue(uint8_t value) {
 }
 
 uint8_t StvorkaElement::getByteValue() {
-    return getByteValue(updateValue);
+    return getByteValue(updateValue());
 }
 
 // THIS IS NOT A STATIC METHOD

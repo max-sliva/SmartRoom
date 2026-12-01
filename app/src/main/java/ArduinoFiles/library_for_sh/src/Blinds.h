@@ -37,13 +37,13 @@ private:
 public:
   Blinds();
 
-  Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, int down_pos, int up_pos, int cur_pos, uint16_t bindAddr);
+  Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int bindAddr);
 
-  Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t up_motor, uint8_t down_motor, int cur_pos, uint16_t bindAddr);
+  Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int downPos, int upPos, int bindAddr);
   
-  Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t upMotor, uint8_t downMotor, int down_pos, int up_pos, uint16_t bindAddr);
+  Blinds(int dtpin, int clkpin, int downMotorPin, int upMotorPin, int downPos, int upPos, int curPos, int bindAddr);
 
-  Blinds(uint8_t dtpin, uint8_t clkpin, uint8_t upMotor, uint8_t downMotor, uint16_t bindAddr);
+  void init();
 
   void moveUpUntil(int value);
 
