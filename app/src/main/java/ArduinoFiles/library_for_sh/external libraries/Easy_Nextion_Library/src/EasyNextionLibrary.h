@@ -80,10 +80,10 @@ class EasyNex {
 	public:
     EasyNex(HardwareSerial& serial);
 		void begin(unsigned long baud = 9600);
-    void writeNum(String, uint32_t);
-    void writeStr(String, String txt = "cmd");
+    void writeNum(const char*, uint32_t);
+    void writeStr(const char*, const char* txt = "cmd");
 		void NextionListen(void);
-    uint32_t readNumber(String);
+    uint32_t readNumber(const char*);
     String readStr(String);
     int readByte();
     
@@ -122,13 +122,13 @@ class EasyNex {
       //----------------------------------------------
      // for function writeNum() (write to numeric attribute)
     //------------------------------------------------
-		String _component;     // Also used in writeStr()
-    uint32_t _numVal;
+		// String _component;     CHANGED TO CONST CHAR *
+    // uint32_t _numVal;      NOT USING
     
       //--------------------------------------------
      // for function writeStr() (write to text attribute)
     //----------------------------------------------
-    String _strVal;
+    // String _strVal; CHANGED TO CONST CHAR*
     
 		  //---------------------------------------
 		 // for function readNumber()

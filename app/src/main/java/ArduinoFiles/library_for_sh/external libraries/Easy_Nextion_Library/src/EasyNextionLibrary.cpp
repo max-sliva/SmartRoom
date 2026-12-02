@@ -43,13 +43,10 @@ void EasyNex::begin(unsigned long baud){
  * Syntax: | myObject.writeNum("n0.val", 765);  |  or  | myObject.writeNum("n0.bco", 17531);       |
  *         | set the value of numeric n0 to 765 |      | set background color of n0 to 17531 (blue)|
  */
-void EasyNex::writeNum(String compName, uint32_t val){
-	_component = compName;
-	_numVal = val;
-  
-	_serial->print(_component);
+void EasyNex::writeNum(const char* compName, uint32_t val){
+	_serial->print(compName);
   _serial->print("=");
-  _serial->print(_numVal);
+  _serial->print(val);
 	_serial->print("\xFF\xFF\xFF");
 }
 
@@ -61,21 +58,14 @@ void EasyNex::writeNum(String compName, uint32_t val){
  * Syntax: | myObject.writeStr("t0.txt", "Hello World");  |  or  | myObject.writeNum("b0.txt", "Button0"); |
  *         | set the value of textbox t0 to "Hello World" |      | set the text of button b0 to "Button0"  |
  */
-void EasyNex::writeStr(String command, String txt){ 
-	_component = command;
-	_strVal = txt;
-  
-  if(_strVal == "cmd"){
-    _serial->print(_component);
-    _serial->print("\xFF\xFF\xFF");
-    
-  }else if(_strVal != "cmd"){
-    _serial->print(_component);
+void EasyNex::writeStr(const char* command, const char* txt){ 
+  _serial->print(command);
+  if (strcmp(txt, "cmd") != 0) {
     _serial->print("=\"");
-    _serial->print(_strVal);
+    _serial->print(txt);
     _serial->print("\"");
-    _serial->print("\xFF\xFF\xFF");
   }
+  _serial->print("\xFF\xFF\xFF");
 }
 
 String EasyNex::readStr(String TextComponent){
@@ -171,9 +161,8 @@ String EasyNex::readStr(String TextComponent){
  *         | read the value of numeric n0   |      | read the color number of the background of butoon b0 |
  */
 
-uint32_t EasyNex::readNumber(String component){
+uint32_t EasyNex::readNumber(const char* component){
   
-  _comp = component;
   bool _endOfCommandFound = false;
   char _tempChar;
   
@@ -195,7 +184,7 @@ uint32_t EasyNex::readNumber(String component){
   // send a "get" command to Nextion
   
   _serial->print("get ");
-  _serial->print(_comp);             // The String of a component you want to read on Nextion
+  _serial->print(component);             // The String of a component you want to read on Nextion
 	_serial->print("\xFF\xFF\xFF");
   
   // And now we are waiting for a reurn data in the following format:

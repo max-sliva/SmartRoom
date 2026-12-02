@@ -30,6 +30,12 @@ uint16_t findInterface(uint32_t serialNumber) {
   return -1;
 }
 
+const char* to_c_string(uint32_t value) {
+  static char buffer[12];
+  ltoa(value,buffer,10);
+  return buffer;
+}
+
 uint16_t findInterfaceByScreen(uint8_t screenNumber) {
   for (uint8_t i = 0; i < 4;i++) {
     if (interfaces[i]->getScreen()==screenNumber) {
@@ -45,10 +51,11 @@ void doActionFromInterfaceData(uint8_t screenNumber) {
       myNex.writeStr("page page_main_menu");
       break;
     case 1:
-      myNex.writeNum("h0.val", interfaces[0]->getValue(0));
-      myNex.writeNum("h1.val", interfaces[3]->getValue(0));
-      myNex.writeStr("t0.txt=\"" + String(map(interfaces[0]->getValue(0),0,255,0,100)) + "\"");
-      myNex.writeStr("t1.txt=\"" + String(map(interfaces[3]->getValue(0),0,255,0,100)) + "\"");
+      // I DON'T REMEMBER WHAT IS IT
+      // myNex.writeNum("h0.val", interfaces[0]->getValue(0));
+      // myNex.writeNum("h1.val", interfaces[3]->getValue(0));
+      // myNex.writeStr("t0.txt=\"" + String(map(interfaces[0]->getValue(0),0,255,0,100)) + "\"");
+      // myNex.writeStr("t1.txt=\"" + String(map(interfaces[3]->getValue(0),0,255,0,100)) + "\"");
       break;
     default:
       bufferInter = findInterfaceByScreen(screenNumber);
@@ -58,7 +65,7 @@ void doActionFromInterfaceData(uint8_t screenNumber) {
       if (interfaces[bufferInter]->isEquals()) {
         myNex.writeNum("h0.val",interfaces[bufferInter]->getValue(0));
       } else {
-        myNex.writeNum("va1.val", 0);
+        myNex.writeNum("va1.val", 0); 
         myNex.writeNum("h1.val",interfaces[bufferInter]->getValue(0));
         myNex.writeNum("h2.val",interfaces[bufferInter]->getValue(1));
         myNex.writeStr("h0.bco=36415");
