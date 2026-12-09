@@ -11,7 +11,10 @@ static UsbListener usbListener(&Serial);
 static CustomSerial mySerial(&Serial2);
 static EasyNex myNex(Serial3);
 
-static const char* buffers[7] = {"bf0","bf1","bf2","bf3","bf4","bf5","bf6"};
+static const char* outputNames[3] = {"id_object","index","value"}
+
+static const char* inputNames[7] = {"bf0","bf1","bf2","bf3","bf4","bf5","bf6"};
+static uint8_t settings[16] = {0};
 
 static uint8_t pageCurrent = 255;
 static uint8_t bufferInter;
@@ -19,20 +22,43 @@ static Interface* interfaces[4];
 static uint32_t time_ms = 0;
 static boolean d_values[3] = {1,0,0};
 static boolean powerState = false;
-
-uint8_t getBuffer(int index) {
-  return myNex.readNumber(buffers[index]);
+/**
+  return true if all uint8_t value of Interface intr are equal uint8_t number
+*/
+boolean interfaceAllEqual(Interface* intr, uint8_t number) {
+  for (int i = 0; i < intr->length(); i++) {
+    if (intr->getValue(i)!=number) {
+      return false;
+    }
+  }
+  return true;
 }
 
-void setBuffer(int index, int value) {
-  myNex.writeNum(buffers[index], value);
+uint8_t getBf(int index) {
+  return myNex.readNumber(inputNames[index]);
+}
+
+void setBf(int index, int value) {
+  myNex.writeNum(inputNames[index], value);
+}
+
+uint8_t readIdObjectNextion() {
+  return myNex.readNumber(outputNames[0]);
+}
+
+uint8_t readIndexNextion() {
+  return myNex.readNumber(outputNames[1]);
+}
+
+uint8_t readValueNextion() {
+  return myNex.readNumber(outputNames[2]);
 }
 
 uint16_t findInterface(uint32_t serialNumber) {
   if ((serialNumber == 65535) || (serialNumber == 0)) {
     return -1;
   }
-  for (uint16_t i = 0; i < 4;i++) {
+  for (int i = 0; i < 4;i++) {
     if (interfaces[i]->getId()==serialNumber) {
       return i;
     }
@@ -47,7 +73,7 @@ const char* to_c_string(uint32_t value) {
 }
 
 uint16_t findInterfaceByScreen(uint8_t screenNumber) {
-  for (uint8_t i = 0; i < 4;i++) {
+  for (int i = 0; i < 4;i++) {
     if (interfaces[i]->getScreen()==screenNumber) {
       return i;
     }
@@ -161,7 +187,7 @@ void setup() {
   interfaces[0] = new Interface43(2,2);
   interfaces[1] = new Interface127(2,5);
   interfaces[2] = new Interface267(2,3);
-  interfaces[3] = new Interface344(1,1);
+  interfaces[3] = new Interface344(1,6);
 
   mySerial.onPackage(packageHandler);
   mySerial.onPackageExtra(packageExtraHandler);
@@ -260,6 +286,11 @@ void trigger2() {
   }
 }
 
+void trigger3() {
+  Serial.print(F("Turn on/off: "));
+
+}
+
 void trigger4() {
   Serial.println(F("Update door interface"));
   myNex.writeNum("va0.val", d_values[1]);
@@ -295,20 +326,36 @@ void trigger7() {
 }
 
 void trigger16() {
-  screenNumber = readNumber("value");
+  screenNumber = readValueNextion();
+  bool activeVal;
+  uint16_t intrIndex = findInterfaceByScreen(screenNumber); 
+  if (intrIndex != -1) {
+    activeVal = !interfaceAllEqual(interfaces[intrIndex],0);
+  }
   switch (screenNumber) {
   case 2:
-    break;
   case 3:
+  case 5:
+    // screen lights, windows, blinds
+    setBf(0,activeVal);
+    for (int i = 0; i < interfaces[intrIndex]->length(); i++) {
+      setBf(i+1,map(interfaces[intrIndex]->getValue(i),0,255,0,100));
+    }
     break;
   case 4:
-    break;
-  case 5:
-    for 
+    // screen door
+
     break;
   case 6:
+    // screen temperature
+    setBf(0,activeVal);
+    // TO DO: make a method that reads values to uint8_t buffer[5] from dht sensor
     break;
   case 7:
+    // screen other
+    break;
+  default:
+    Serial.print(F("Loaded wrong Screen"));
     break;
   }
 }

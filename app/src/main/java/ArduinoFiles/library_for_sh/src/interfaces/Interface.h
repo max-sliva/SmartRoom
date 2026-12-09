@@ -8,8 +8,6 @@ private:
     const uint16_t _id;
     const uint8_t _screen;
 
-    bool turn_on = true;
-
     bool equalsFlag = true;
     
 protected:
@@ -62,15 +60,6 @@ public:
 
     bool isEquals() {
         return equalsFlag;
-    }
-
-    void setState(bool state) {
-        if (state) {
-
-        } else {
-            
-        }
-
     }
 
     void setValue(uint8_t index, uint8_t value) {
