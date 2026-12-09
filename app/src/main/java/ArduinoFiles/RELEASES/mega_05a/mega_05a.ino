@@ -11,7 +11,7 @@ static UsbListener usbListener(&Serial);
 static CustomSerial mySerial(&Serial2);
 static EasyNex myNex(Serial3);
 
-static const char* outputNames[3] = {"id_object","index","value"}
+static const char* outputNames[3] = {"id_object","index","value"};
 
 static const char* inputNames[7] = {"bf0","bf1","bf2","bf3","bf4","bf5","bf6"};
 static uint8_t settings[16] = {0};
@@ -52,6 +52,13 @@ uint8_t readIndexNextion() {
 
 uint8_t readValueNextion() {
   return myNex.readNumber(outputNames[2]);
+}
+
+void goToPageNextion(uint8_t page) {
+  static char bufferChar[10];
+  snprintf(bufferChar,sizeof(bufferChar),"page %u", page);
+  const char* pg = bufferChar;
+  myNex.writeStr(pg);
 }
 
 uint16_t findInterface(uint32_t serialNumber) {
@@ -253,18 +260,18 @@ void loop() {
 }
 
 void trigger0() {
-  myNex.writeStr("page page_main_menu");
+  goToPageNextion(1);
 }
 
 void trigger1() {
   Serial.print(F("Updated Interface: "));
-  bufferInter = findInterface(myNex.readNumber("va0.val"));
+  bufferInter = findInterface(readIdObjectNextion());
   Serial.print(bufferInter);
   if (bufferInter == 65535) {
     return;
   }
-  uint8_t index = myNex.readNumber("va1.val");
-  uint8_t value = map(myNex.readNumber("va2.val"),0,100,0,255);
+  uint8_t index = readIndexNextion();
+  uint8_t value = map(readValueNextion,0,100,0,255);
   Serial.print(" -> ");
   Serial.print(index);
   Serial.print(" ");
@@ -274,7 +281,7 @@ void trigger1() {
 
 void trigger2() {
   Serial.print(F("Quick Cast: "));
-  bufferInter = findInterface(myNex.readNumber("va0.val"));
+  bufferInter = findInterface(readValueNextion());
   if (bufferInter != -1) {
     uint8_t value = myNex.readNumber("va1.val");
     value *= myNex.readNumber("va2.val");
@@ -288,6 +295,17 @@ void trigger2() {
 
 void trigger3() {
   Serial.print(F("Turn on/off: "));
+  uint16_t index = findInterface(readIdObjectNextion());
+  if (readValueNextion()==1) {
+    for (int i = 0; i < interfaces[index]->length(); i++) {
+      interfaces[index]->setValue(i,settings[4*index+i]);
+    }
+  } else {
+    for (int i = 0; i < interfaces[index]->length(); i++) {
+      settings[3*index+i] = interfaces[index]->getValue(i);
+    }
+    interfaces[index]->setValue(255,0);
+  }
 
 }
 
@@ -326,10 +344,10 @@ void trigger7() {
 }
 
 void trigger16() {
-  screenNumber = readValueNextion();
+  uint8_t screenNumber = readValueNextion();
   bool activeVal;
   uint16_t intrIndex = findInterfaceByScreen(screenNumber); 
-  if (intrIndex != -1) {
+  if (intrIndex != 65535) {
     activeVal = !interfaceAllEqual(interfaces[intrIndex],0);
   }
   switch (screenNumber) {
@@ -358,4 +376,5 @@ void trigger16() {
     Serial.print(F("Loaded wrong Screen"));
     break;
   }
+  goToPageNextion(screenNumber);
 }

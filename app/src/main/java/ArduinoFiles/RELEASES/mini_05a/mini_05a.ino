@@ -21,6 +21,10 @@ uint8_t mainLedPins[2] = {10,11},
         columns[4] = {7,3,2,8},
         lockLeds[2] = {A2,A3};
 
+uint8_t lockState = 0;  // 0b000
+uint16_t valueDoor;
+uint32_t ms;
+
 LedHandler myLeds(2, mainLedPins);
 StvorkaElement myDoor(6,5,A6,160,500);
 Keypad lockNumpad(makeKeymap(keymap),
@@ -33,9 +37,20 @@ LockHandler myLocker(13, A0,
                     '#');
 
 void packageHandler(uint8_t comma, uint8_t data) {
+  uint8_t value = 0;
   switch (comma) {
     case 0:
-      myLeds.setValueAll(data,1000);
+      for (int i = 0; i < myLeds.getNumberOfConnetcion(); i++) {
+        if (abs(myLeds.getValue(0) - data) > 13) {
+          value = 1;
+          break;
+        }
+      }
+      if (value == 1) {
+        myLeds.setValueAll(data,1000);
+      } else {
+        myLeds.setValueAll(data);
+      }
       break;
     case 10:
       if (data == 1) myDoor.openStvorka();
@@ -58,11 +73,15 @@ void packageExtraHandler(uint8_t comma, uint8_t length) {
   switch (comma) {
     case 0:
       for (uint8_t i = 0; i < length; i++) {
-        myLeds.setValue(mySerial.getDataElem(i), 100);
+        myLeds.setValue(i,mySerial.getDataElem(i), 100);
       }
       break;
     case 1:
-      myLeds.setValue(mySerial.getDataElem(0), mySerial.getDataElem(1), 1000);
+      if (abs(mySerial.getDataElem(1)-myLeds.getValue(mySerial.getDataElem(0)))> 13) {
+        myLeds.setValue(mySerial.getDataElem(0), mySerial.getDataElem(1), 1000);
+      } else {
+        myLeds.setValue(mySerial.getDataElem(0), mySerial.getDataElem(1));
+      }
       break;
     default:
       break;
@@ -71,19 +90,23 @@ void packageExtraHandler(uint8_t comma, uint8_t length) {
 
 void grantAccessFunc() {
   myDoor.openStvorka();
+  lockState = 3; // 0b011
   mySerial.sendPackage(9, 1);
 }
 
 void revokeAccessFunc() {
   myDoor.closeStvorka();
+  lockState = 0; // 0b000
   mySerial.sendPackage(9, 0);
 }
 
 void requestAccess() {
+  lockState = 4; //0b100
   mySerial.sendPackage(10, 0);
 }
 
 void requestAbort() {
+  lockState = 0; //0b000
   mySerial.sendPackage(11, 0);
 }
 
@@ -110,10 +133,29 @@ void setup() {
   myLocker.onAction(requestAbort, LockHandler::REQUESTABORT);
   // close door
   myDoor.closeStvorka();
+  valueDoor = myDoor.updateValue();
+  ms = millis();
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
   mySerial.serialListen();
   myLocker.lockListen();
+
+  // checking for opening and closing Door Stvorka
+  if (millis() > ms - 5000) {
+    if (valueDoor != myDoor.updateValueFine()) {
+      valueDoor = myDoor.getCurrentValue();
+      if (valueDoor > myDoor.getShortValue(20)) {
+        if ((lockState >> 1)%2==0) {
+          myDoor.closeStvorka();
+        } else {
+          lockState = lockState | 0b001;
+        }
+      } else {
+        lockState = lockState & 0b110;
+      }
+    }
+    mySerial.sendPackage(16,lockState);
+    ms = millis();
+  }
 }

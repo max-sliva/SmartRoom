@@ -60,7 +60,7 @@ public:
   uint16_t getCurrentValue();
 
   /// Function that returns 'currentValue' in the form of uint8_t mapped by boundary values
-  uint8_t getValueInsideBoundaries(uint16_t value);
+  uint16_t getValueInsideBoundaries(uint16_t value);
 
   /// Function that returns any value type of uint8_t in the form uint16_t mapped by boundary values
   uint16_t getShortValue(uint8_t value);
