@@ -11,12 +11,22 @@ static UsbListener usbListener(&Serial);
 static CustomSerial mySerial(&Serial2);
 static EasyNex myNex(Serial3);
 
+static const char* buffers[7] = {"bf0","bf1","bf2","bf3","bf4","bf5","bf6"};
+
 static uint8_t pageCurrent = 255;
 static uint8_t bufferInter;
 static Interface* interfaces[4];
 static uint32_t time_ms = 0;
 static boolean d_values[3] = {1,0,0};
 static boolean powerState = false;
+
+uint8_t getBuffer(int index) {
+  return myNex.readNumber(buffers[index]);
+}
+
+void setBuffer(int index, int value) {
+  myNex.writeNum(buffers[index], value);
+}
 
 uint16_t findInterface(uint32_t serialNumber) {
   if ((serialNumber == 65535) || (serialNumber == 0)) {
@@ -281,5 +291,24 @@ void trigger7() {
   if (myNex.readNumber("va2.val")!=d_values[2]) {
     d_values[2] = !d_values[2];
     mySerial.sendPackage(12, d_values[2]);
+  }
+}
+
+void trigger16() {
+  screenNumber = readNumber("value");
+  switch (screenNumber) {
+  case 2:
+    break;
+  case 3:
+    break;
+  case 4:
+    break;
+  case 5:
+    for 
+    break;
+  case 6:
+    break;
+  case 7:
+    break;
   }
 }
