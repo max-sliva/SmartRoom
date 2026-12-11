@@ -21,7 +21,7 @@ uint8_t mainLedPins[2] = {10,11},
         columns[4] = {7,3,2,8},
         lockLeds[2] = {A2,A3};
 
-uint8_t lockState = 0;  // 0b000
+uint8_t lockState = 0;  // 0b000  // Door open - closed / locked - unlocked / active request - static
 uint16_t valueDoor;
 uint32_t ms;
 
@@ -51,6 +51,9 @@ void packageHandler(uint8_t comma, uint8_t data) {
       } else {
         myLeds.setValueAll(data);
       }
+      break;
+    case 1:
+      sendPackage(4,lockState);
       break;
     case 10:
       if (data == 1) myDoor.openStvorka();
@@ -91,23 +94,23 @@ void packageExtraHandler(uint8_t comma, uint8_t length) {
 void grantAccessFunc() {
   myDoor.openStvorka();
   lockState = 3; // 0b011
-  mySerial.sendPackage(9, 1);
+  mySerial.sendPackage(16, lockState);
 }
 
 void revokeAccessFunc() {
   myDoor.closeStvorka();
   lockState = 0; // 0b000
-  mySerial.sendPackage(9, 0);
+  mySerial.sendPackage(16, lockState);
 }
 
 void requestAccess() {
   lockState = 4; //0b100
-  mySerial.sendPackage(10, 0);
+  mySerial.sendPackage(16, lockState);
 }
 
 void requestAbort() {
   lockState = 0; //0b000
-  mySerial.sendPackage(11, 0);
+  mySerial.sendPackage(16, lockState);
 }
 
 void setup() {
@@ -155,7 +158,7 @@ void loop() {
         lockState = lockState & 0b110;
       }
     }
-    mySerial.sendPackage(16,lockState);
+    mySerial.sendPackage(4,lockState);
     ms = millis();
   }
 }

@@ -21,6 +21,7 @@ static uint8_t bufferInter;
 static Interface* interfaces[4];
 static uint32_t time_ms = 0;
 static boolean d_values[3] = {1,0,0};
+static boolean d_update = false;
 static boolean powerState = false;
 /**
   return true if all uint8_t value of Interface intr are equal uint8_t number
@@ -122,7 +123,17 @@ void doActionFromInterfaceData(uint8_t screenNumber) {
   }
 }
 
+void parseD_values(uint8_t data) {
+  int buffer = data;
+  for (int i = 0; i < 3;i++) {
+    d_values[i] = (buffer % 2) == 1;
+    buffer = buffer << 1;
+  }
+  d_update = true;
+}
+
 void packageHandler(uint8_t comma, uint8_t data) {
+  uint8_t buffer;
   switch (comma) {
     // COMMAND TO SEND LEDS VALUES TO ARD MINI
     case 0:
@@ -132,12 +143,15 @@ void packageHandler(uint8_t comma, uint8_t data) {
         mySerial.sendPackage(0,interfaces[0]->getValue(0));
       }
       else {
-        uint8_t length = interfaces[0]->length();
-        for (uint8_t i = 0; i < length;i++) {
+        uint8_t buffer = interfaces[0]->length();
+        for (uint8_t i = 0; i < buffer;i++) {
           mySerial.setDataElem(interfaces[0]->getValue(i),i);
         }
-        mySerial.sendPackageExtra(0,length);
+        mySerial.sendPackageExtra(0,buffer);
       }
+      break;
+    case 4:
+      parseD_values(data);
       break;
     case 9:
       Serial.println(F("Case 9"));
@@ -146,20 +160,11 @@ void packageHandler(uint8_t comma, uint8_t data) {
     case 10:
       Serial.println(F("Case 10"));
       d_values[2] = true;
-      if (myNex.currentPageId==4) {
-        myNex.writeStr("vis t0,1");
-        myNex.writeStr("vis b5,1");
-        myNex.writeStr("vis b6,1");
-      }
       break;
     case 11:
       Serial.println("Case 11");
       d_values[2] = false;
-      if (myNex.currentPageId==4) {
-        myNex.writeStr("vis t0,0");
-        myNex.writeStr("vis b5,0");
-        myNex.writeStr("vis b6,0");
-      }
+      break;
     default:
       break;
   }
@@ -257,6 +262,17 @@ void loop() {
         break;
     }
   }
+  if (d_update && (pageCurrent == 4)) {
+    d_update = false;
+    myNex.writeNum("bt0.val", (int)d_values[0]);
+    myNex.writeNum("bt1.val", (int)d_values[1]);
+    if (d_values[2]==true) {
+      myNex.writeStr("t1.txt=\"Да\"");
+    } else {
+      myNex.writeStr("t1.txt=\"Нет\"");
+    }
+    myNex.writeNum("bt0.val", (int)d_values[0]);
+  }
 }
 
 void trigger0() {
@@ -271,7 +287,7 @@ void trigger1() {
     return;
   }
   uint8_t index = readIndexNextion();
-  uint8_t value = map(readValueNextion,0,100,0,255);
+  uint8_t value = map(readValueNextion(),0,100,0,255);
   Serial.print(" -> ");
   Serial.print(index);
   Serial.print(" ");
@@ -309,41 +325,18 @@ void trigger3() {
 
 }
 
-void trigger4() {
-  Serial.println(F("Update door interface"));
-  myNex.writeNum("va0.val", d_values[1]);
-  if (d_values[2] == HIGH) {
-    myNex.writeStr("vis t0,1");
-    myNex.writeStr("vis b5,1");
-    myNex.writeStr("vis b6,1");
-  }
-}
-
 void trigger5() {
   Serial.println(F("Update door"));
-  if (myNex.readNumber("va1.val")!=d_values[0]) {
-    d_values[0] = !d_values[0];
-    mySerial.sendPackage(10, d_values[0]);
-  } 
-}
-
-void trigger6() {
-  Serial.println(F("Update Locker"));
-  if (myNex.readNumber("va2.val")!=d_values[1]) {
-    d_values[1] = !d_values[1];
-    mySerial.sendPackage(11, d_values[1]); 
-  }
-}
-
-void trigger7() {
-  Serial.println(F("Request answer"));
-  if (myNex.readNumber("va2.val")!=d_values[2]) {
-    d_values[2] = !d_values[2];
-    mySerial.sendPackage(12, d_values[2]);
+  uint8_t data = readValueNextion();
+  if (data > 1) {
+    // lock button
+  } else {
+    // door button
   }
 }
 
 void trigger16() {
+  bool errorState = false;
   uint8_t screenNumber = readValueNextion();
   bool activeVal;
   uint16_t intrIndex = findInterfaceByScreen(screenNumber); 
@@ -362,7 +355,12 @@ void trigger16() {
     break;
   case 4:
     // screen door
-
+    mySerial.sendPackage(1,0);
+    mySerial.waitUntilReceive(4, false, 500);
+    d_update = false;
+    for (int i = 0; i < 3; i++) {
+      setBf(i,d_values[i]);
+    }
     break;
   case 6:
     // screen temperature
@@ -373,8 +371,13 @@ void trigger16() {
     // screen other
     break;
   default:
-    Serial.print(F("Loaded wrong Screen"));
+    errorState = true;
     break;
   }
-  goToPageNextion(screenNumber);
+  if (!errorState) {
+    goToPageNextion(screenNumber);
+  } else {
+    Serial.print(F("Loaded wrong Screen"));
+  }
+  
 }
