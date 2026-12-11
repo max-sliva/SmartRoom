@@ -126,7 +126,7 @@ public:
   /**
         Procedure that runs in loop()
     */
-  void serialListen() {
+  uint8_t serialListen() {
     if ((_serial!=nullptr)&&(*_serial)) {
       if (_serial->available() > 0) {
         if (_serial->read() == 0xFF) {
@@ -136,19 +136,51 @@ public:
               buffer[msBuffer++] = _serial->read();
             }
           }
-          if (buffer[0] > 0x7F) {
+          if (isPacketExtra(buffer[0])) {
             readToDataArray(buffer[1]);
             if (extraFunc != nullptr) {
               extraFunc(buffer[0] & 0x7F, buffer[1]);
+              return buffer[0];
             }
           } else {
             if (packageFunc != nullptr) {
               packageFunc(buffer[0], buffer[1]);
+              return buffer[0];
             }
           }
         }
       }
     }
+    return 255;
+  }
+
+  bool isPacketExtra(uint8_t comma) {
+    return comma > 0x7F;
+  }
+
+  /**
+    Waits until was received the packege with comma and Type isExtra,
+    max wait time is timeout
+    comma - the number that was sended by sendPackage or sendPackegeExtra
+  */
+  bool waitUntilReceive(uint8_t comma, bool isExtra, uint32_t timeout) {
+    uint32_t exitTime = millis() + timeout; // millis() - entryTime
+    bool result = false;
+    uint8_t receivedComma;
+    while (exitTime > millis()) {
+      receivedComma = serialListen();
+      if (receivedComma == 255) {
+        continue;
+      }
+      if (isExtra) {
+        receivedComma = receivedComma & 0x7F;
+      }
+      if (receivedComma == comma) {
+        result = true;
+        break;
+      }
+    }
+    return result;
   }
 };
 
