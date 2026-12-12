@@ -78,11 +78,11 @@ uint16_t StvorkaElement::getCurrentValue() {
 
 uint16_t StvorkaElement::getValueInsideBoundaries(uint16_t value) {
     //value & 0x3FF;     hard cast to 0 - 1023
-    return map(value & 0x3FF,0,1023,closedValue,openedValue);
+    return map(value & 0x3FF,0,1023,openedValue,closedValue);
 }
 
 uint16_t StvorkaElement::getShortValue(uint8_t value) {
-    return map(value,0,255,closedValue,openedValue);
+    return map(value,0,255,openedValue,closedValue);
 }
 
 uint8_t StvorkaElement::getByteValue() {

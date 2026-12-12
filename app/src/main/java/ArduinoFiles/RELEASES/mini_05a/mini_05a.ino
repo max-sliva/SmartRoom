@@ -26,7 +26,7 @@ uint16_t valueDoor;
 uint32_t ms;
 
 LedHandler myLeds(2, mainLedPins);
-StvorkaElement myDoor(6,5,A6,160,500);
+StvorkaElement myDoor(6,5,A6,140,500);
 Keypad lockNumpad(makeKeymap(keymap),
                   rows, columns,
                   3, 4);
@@ -53,7 +53,7 @@ void packageHandler(uint8_t comma, uint8_t data) {
       }
       break;
     case 1:
-      sendPackage(4,lockState);
+      mySerial.sendPackage(4,lockState);
       break;
     case 10:
       if (data == 1) myDoor.openStvorka();
@@ -94,18 +94,18 @@ void packageExtraHandler(uint8_t comma, uint8_t length) {
 void grantAccessFunc() {
   myDoor.openStvorka();
   lockState = 3; // 0b011
-  mySerial.sendPackage(16, lockState);
+  mySerial.sendPackage(4, lockState);
 }
 
 void revokeAccessFunc() {
   myDoor.closeStvorka();
   lockState = 0; // 0b000
-  mySerial.sendPackage(16, lockState);
+  mySerial.sendPackage(4, lockState);
 }
 
 void requestAccess() {
   lockState = 4; //0b100
-  mySerial.sendPackage(16, lockState);
+  mySerial.sendPackage(4, lockState);
 }
 
 void requestAbort() {
@@ -145,20 +145,25 @@ void loop() {
   myLocker.lockListen();
 
   // checking for opening and closing Door Stvorka
-  if (millis() > ms - 5000) {
-    if (valueDoor != myDoor.updateValueFine()) {
+  if ((ms + 1000) < millis()) {
+    if (abs(valueDoor - myDoor.updateValue())>16) {
       valueDoor = myDoor.getCurrentValue();
-      if (valueDoor > myDoor.getShortValue(20)) {
+      // TO DO DELETE THIS SERIAL.PRINTLN
+      Serial.println(valueDoor);
+      Serial.println(myDoor.getShortValue(10));
+      Serial.println(lockState);
+      if (valueDoor > myDoor.getShortValue(10)) {
         if ((lockState >> 1)%2==0) {
           myDoor.closeStvorka();
+          valueDoor = myDoor.getCurrentValue();
         } else {
           lockState = lockState | 0b001;
         }
       } else {
         lockState = lockState & 0b110;
       }
+      mySerial.sendPackage(4,lockState);
     }
-    mySerial.sendPackage(4,lockState);
     ms = millis();
   }
 }

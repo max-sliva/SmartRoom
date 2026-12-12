@@ -94,13 +94,6 @@ void doActionFromInterfaceData(uint8_t screenNumber) {
     case 0:
       myNex.writeStr("page page_main_menu");
       break;
-    case 1:
-      // I DON'T REMEMBER WHAT IS IT
-      // myNex.writeNum("h0.val", interfaces[0]->getValue(0));
-      // myNex.writeNum("h1.val", interfaces[3]->getValue(0));
-      // myNex.writeStr("t0.txt=\"" + String(map(interfaces[0]->getValue(0),0,255,0,100)) + "\"");
-      // myNex.writeStr("t1.txt=\"" + String(map(interfaces[3]->getValue(0),0,255,0,100)) + "\"");
-      break;
     default:
       bufferInter = findInterfaceByScreen(screenNumber);
       if (bufferInter == 65535) {
@@ -129,7 +122,6 @@ void parseD_values(uint8_t data) {
     d_values[i] = (buffer % 2) == 1;
     buffer = buffer << 1;
   }
-  d_update = true;
 }
 
 void packageHandler(uint8_t comma, uint8_t data) {
@@ -152,18 +144,7 @@ void packageHandler(uint8_t comma, uint8_t data) {
       break;
     case 4:
       parseD_values(data);
-      break;
-    case 9:
-      Serial.println(F("Case 9"));
-      d_values[0] = data;
-      break;
-    case 10:
-      Serial.println(F("Case 10"));
-      d_values[2] = true;
-      break;
-    case 11:
-      Serial.println("Case 11");
-      d_values[2] = false;
+      d_update = true;
       break;
     default:
       break;
